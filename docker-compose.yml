@@ -1,0 +1,9 @@
+services:
+  nexus-arb:
+    build: .
+    container_name: nexus-arb-platform
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env.example
+    restart: unless-stopped

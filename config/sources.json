@@ -1,0 +1,74 @@
+{
+  "version": "3.0.0",
+  "staleness_threshold_ms": 15000,
+  "quality_check_interval_sec": 7200,
+  "min_dex_liquidity_usd": 50000,
+  "min_dex_volume_24h_usd": 20000,
+  "cex_sources": {
+    "binance": { "name": "Binance Spot", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://data-api.binance.vision", "endpoints": { "book_ticker": "/api/v3/ticker/bookTicker" }, "rate_limit_per_min": 1200, "fees": { "maker_bps": 10.0, "taker_bps": 10.0 } },
+    "okx": { "name": "OKX Spot", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://www.okx.com", "endpoints": { "tickers": "/api/v5/market/tickers" }, "rate_limit_per_min": 600, "fees": { "maker_bps": 8.0, "taker_bps": 10.0 } },
+    "bybit": { "name": "Bybit Spot", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://api.bybit.com", "endpoints": { "tickers": "/v5/market/tickers" }, "rate_limit_per_min": 600, "fees": { "maker_bps": 10.0, "taker_bps": 10.0 } },
+    "coinbase": { "name": "Coinbase Advanced", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://api.coinbase.com/api/v3/brokerage", "endpoints": { "product_book": "/market/product_book" }, "rate_limit_per_min": 600, "fees": { "maker_bps": 40.0, "taker_bps": 60.0 } },
+    "kraken": { "name": "Kraken Spot", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://api.kraken.com", "endpoints": { "ticker": "/0/public/Ticker" }, "rate_limit_per_min": 60, "fees": { "maker_bps": 25.0, "taker_bps": 40.0 } },
+    "gateio": { "name": "Gate.io Spot", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://api.gateio.ws", "endpoints": { "tickers": "/api/v4/spot/tickers" }, "rate_limit_per_min": 900, "fees": { "maker_bps": 10.0, "taker_bps": 10.0 } },
+    "kucoin": { "name": "KuCoin Spot", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://api.kucoin.com", "endpoints": { "all_tickers": "/api/v1/market/allTickers" }, "rate_limit_per_min": 1800, "fees": { "maker_bps": 10.0, "taker_bps": 10.0 } },
+    "bitget": { "name": "Bitget Spot", "tier": "TIER_1_CEX", "requires_api_key": false, "rest_base_url": "https://api.bitget.com", "endpoints": { "tickers": "/api/v2/spot/market/tickers" }, "rate_limit_per_min": 600, "fees": { "maker_bps": 10.0, "taker_bps": 10.0 } }
+  },
+  "dex_sources": {
+    "dexscreener": { "name": "DexScreener", "tier": "TIER_3_DEX_AGGREGATOR", "requires_api_key": false, "rest_base_url": "https://api.dexscreener.com", "endpoints": { "tokens": "/latest/dex/tokens/{tokenAddresses}" }, "rate_limit_per_min": 300 },
+    "geckoterminal": { "name": "GeckoTerminal", "tier": "TIER_3_DEX_AGGREGATOR", "requires_api_key": false, "rest_base_url": "https://api.geckoterminal.com/api/v2", "endpoints": { "network_pools": "/networks/{network}/pools" }, "rate_limit_per_min": 30 },
+    "kyberswap": { "name": "KyberSwap v1", "tier": "TIER_3_DEX_AGGREGATOR", "requires_api_key": false, "optional_api_key_env": "KYBERSWAP_API_KEY", "auth_header": "X-Api-Key", "rest_base_url": "https://aggregator-api.kyberswap.com", "endpoints": { "routes": "/{chain}/api/v1/routes" }, "rate_limit_per_min": 120 },
+    "oneinch": { "name": "1inch Classic v6", "tier": "TIER_3_DEX_AGGREGATOR", "requires_api_key": true, "api_key_env": "ONEINCH_API_KEY", "auth_header": "Authorization", "auth_prefix": "Bearer ", "rest_base_url": "https://api.1inch.dev", "endpoints": { "quote": "/swap/v6.0/{chainId}/quote" }, "rate_limit_per_min": 60 },
+    "zerox": { "name": "0x Swap v2", "tier": "TIER_3_DEX_AGGREGATOR", "requires_api_key": true, "api_key_env": "ZEROX_API_KEY", "auth_header": "0x-api-key", "extra_headers": { "0x-version": "v2" }, "rest_base_url": "https://api.0x.org", "endpoints": { "quote": "/swap/allowance-holder/quote" }, "rate_limit_per_min": 120 },
+    "birdeye": { "name": "Birdeye v3", "tier": "TIER_3_DEX_AGGREGATOR", "requires_api_key": true, "api_key_env": "BIRDEYE_API_KEY", "auth_header": "X-API-KEY", "rest_base_url": "https://public-api.birdeye.so", "endpoints": { "token_market_data": "/defi/v3/token/market-data" }, "rate_limit_per_min": 120 },
+    "defillama": { "name": "DeFiLlama Oracle", "tier": "TIER_5_ORACLE", "requires_api_key": false, "optional_api_key_env": "DEFILLAMA_API_KEY", "rest_base_url": "https://coins.llama.fi", "endpoints": { "current_prices": "/prices/current/{coins}" }, "rate_limit_per_min": 300 },
+    "pyth": { "name": "Pyth Hermes Pro", "tier": "TIER_5_ORACLE", "requires_api_key": true, "api_key_env": "PYTH_API_KEY", "auth_header": "Authorization", "auth_prefix": "Bearer ", "rest_base_url": "https://pyth.dourolabs.app", "endpoints": { "latest_price": "/hermes/v2/updates/price/latest" }, "rate_limit_per_min": 300 }
+  },
+  "alpha_sources": {
+    "hyperliquid": {
+      "name": "Hyperliquid Onchain CLOB",
+      "tier": "TIER_2_ONCHAIN_CLOB",
+      "requires_api_key": false,
+      "rest_base_url": "https://api.hyperliquid.xyz",
+      "endpoints": { "info": "/info" },
+      "rate_limit_per_min": 600,
+      "docs_url": "https://www.quicknode.com/docs/hyperliquid/info-endpoints/metaAndAssetCtxs"
+    },
+    "pendle": {
+      "name": "Pendle V2 Yield Markets",
+      "tier": "TIER_4_INTENT_BRIDGE_YIELD",
+      "requires_api_key": false,
+      "rest_base_url": "https://api-v2.pendle.finance/core",
+      "endpoints": { "markets_all": "/v2/markets/all" },
+      "rate_limit_per_min": 120,
+      "docs_url": "https://docs.pendle.finance/pendle-v2-dev/Backend/ApiOverview"
+    },
+    "cowswap": {
+      "name": "CoW Protocol Batch Auction",
+      "tier": "TIER_4_INTENT_BRIDGE_YIELD",
+      "requires_api_key": false,
+      "rest_base_url": "https://api.cow.fi/mainnet",
+      "endpoints": { "quote": "/api/v1/quote" },
+      "rate_limit_per_min": 120,
+      "docs_url": "https://docs.cow.fi/cow-protocol/integrate/api"
+    },
+    "lifi": {
+      "name": "LI.FI Cross-Chain Router",
+      "tier": "TIER_4_INTENT_BRIDGE_YIELD",
+      "requires_api_key": false,
+      "optional_api_key_env": "LIFI_API_KEY",
+      "auth_header": "x-lifi-api-key",
+      "rest_base_url": "https://li.quest",
+      "endpoints": { "quote": "/v1/quote" },
+      "rate_limit_per_min": 120,
+      "docs_url": "https://li.fi/knowledge-hub/introducing-li-fis-api-for-agentic-commerce"
+    }
+  },
+  "chains": {
+    "ethereum": { "chain_id": 1, "gecko_network": "eth", "avg_block_time_sec": 12.0, "estimated_swap_gas_usd": 4.50 },
+    "arbitrum": { "chain_id": 42161, "gecko_network": "arbitrum", "avg_block_time_sec": 0.25, "estimated_swap_gas_usd": 0.05 },
+    "base": { "chain_id": 8453, "gecko_network": "base", "avg_block_time_sec": 2.0, "estimated_swap_gas_usd": 0.03 },
+    "bsc": { "chain_id": 56, "gecko_network": "bsc", "avg_block_time_sec": 3.0, "estimated_swap_gas_usd": 0.12 },
+    "solana": { "chain_id": 101, "gecko_network": "solana", "avg_block_time_sec": 0.4, "estimated_swap_gas_usd": 0.01 }
+  }
+}

@@ -1,0 +1,3 @@
+# Zero mandatory third-party runtime dependencies (Python 3.11+ standard library only).
+# Optional test/dev tools:
+# pytest>=8.0.0
