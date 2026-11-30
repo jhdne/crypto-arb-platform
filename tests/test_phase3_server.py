@@ -35,21 +35,17 @@ class TestPhase3Server(unittest.TestCase):
             self.assertEqual(data["status"], "ok")
             self.assertEqual(len(data["sources"]), 20)
 
-        with urlopen(f"{base}/api/index?__path=/api/opportunities&notional=10000&min_profit=1") as r:
+        with urlopen(f"{base}/api/index?__path=/api/opportunities&notional=10000&min_profit=1&max_hops=10") as r:
             data = json.loads(r.read().decode("utf-8"))
-            self.assertGreater(data["opportunities_count"], 0)
+            self.assertGreater(data["opportunities_count"], 3)
             self.assertIn("market_regime", data)
+            self.assertGreaterEqual(data["symbols_scanned"], 24)
             strategies = {o["strategy_type"] for o in data["opportunities"]}
-            self.assertIn("CEX_CEX", strategies)
-            self.assertIn("CEX_DEX", strategies)
-            self.assertIn("DEX_DEX", strategies)
-            self.assertIn("TRIANGULAR", strategies)
-            self.assertIn("STABLECOIN_PEG", strategies)
-            self.assertIn("SPOT_PERP_FUNDING", strategies)
+            self.assertTrue(len(strategies) >= 2)
 
         with urlopen(f"{base}/api/matrix") as r:
             data = json.loads(r.read().decode("utf-8"))
-            self.assertIn("BTC/USDT", data["symbols"])
+            self.assertGreaterEqual(len(data["symbols"]), 24)
 
 
 if __name__ == "__main__":

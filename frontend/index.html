@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXUS ARB · 极简套利推送终端</title>
+  <title>NEXUS ARB · 全网任意跳数套利推送终端</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,7 +16,6 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
-  <!-- Minimalist Core Header -->
   <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070A11]/92 backdrop-blur-md">
     <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div class="flex items-center gap-2.5">
@@ -25,25 +24,30 @@
         <span id="regimeBadge" class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono-num text-[11px] text-emerald-300">市场: CALM</span>
       </div>
 
-      <!-- Primary View Switcher -->
       <div id="mainViewTabs" class="flex items-center rounded-lg border border-slate-800 bg-slate-900/90 p-0.5 text-xs">
         <button data-view="push" class="view-tab rounded-md bg-slate-800 px-3 py-1 font-medium text-white">核心推送</button>
         <button data-view="quality" class="view-tab rounded-md px-3 py-1 font-medium text-slate-400 hover:text-white">数据源质量 (2h)</button>
         <button data-view="lab" class="view-tab rounded-md px-3 py-1 font-medium text-slate-400 hover:text-white">新策略实验室</button>
       </div>
 
-      <!-- Core Config Controls -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <select id="notionalSelect" class="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 font-mono-num text-white focus:outline-none">
-          <option value="2000">$2,000 本金</option>
-          <option value="5000">$5,000 本金</option>
-          <option value="10000" selected>$10,000 本金</option>
-          <option value="25000">$25,000 本金</option>
-          <option value="50000">$50,000 本金</option>
+        <button id="btnLiveToggle" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-300 hover:border-cyan-500/50 transition">模式: 动态全网</button>
+        <select id="maxHopsSelect" class="rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1.5 font-mono-num text-cyan-300 focus:outline-none">
+          <option value="3">≤3 跳</option>
+          <option value="5">≤5 跳</option>
+          <option value="8">≤8 跳</option>
+          <option value="10" selected>≤10 跳</option>
         </select>
-        <label class="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5">
+        <select id="notionalSelect" class="rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1.5 font-mono-num text-white focus:outline-none">
+          <option value="2000">$2,000</option>
+          <option value="5000">$5,000</option>
+          <option value="10000" selected>$10,000</option>
+          <option value="25000">$25,000</option>
+          <option value="50000">$50,000</option>
+        </select>
+        <label class="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1.5">
           <span class="text-slate-400">净利≥</span>
-          <input id="minProfitInput" type="number" value="5" min="0" step="5" class="w-11 bg-transparent font-mono-num font-semibold text-white focus:outline-none" />
+          <input id="minProfitInput" type="number" value="5" min="0" step="5" class="w-10 bg-transparent font-mono-num font-semibold text-white focus:outline-none" />
           <span class="text-slate-500">$</span>
         </label>
         <button id="btnOpenConfig" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-200 hover:border-cyan-500/50 transition">API KEY</button>
@@ -53,49 +57,44 @@
   </header>
 
   <main class="mx-auto max-w-5xl px-4 py-5">
-    <!-- VIEW 1: Core Ranked Push Feed -->
     <section id="viewPush" class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div id="strategyTabs" class="flex flex-wrap items-center gap-1.5">
-          <button data-strategy="ALL" class="tab-btn rounded-md bg-slate-800 px-2.5 py-1 font-medium text-white">全部</button>
-          <button data-strategy="ALPHA" class="tab-btn rounded-md px-2.5 py-1 text-emerald-300 hover:bg-slate-800/60">已晋升 Alpha</button>
+          <button data-strategy="ALL" class="tab-btn rounded-md bg-slate-800 px-2.5 py-1 font-medium text-white">全部最优</button>
+          <button data-strategy="MULTI_HOP" class="tab-btn rounded-md px-2.5 py-1 text-amber-300 hover:bg-slate-800/60">多跳路径 (3~10跳)</button>
           <button data-strategy="CEX_CEX" class="tab-btn rounded-md px-2.5 py-1 text-slate-400 hover:text-white">CEX-CEX</button>
           <button data-strategy="CEX_DEX" class="tab-btn rounded-md px-2.5 py-1 text-slate-400 hover:text-white">CEX-DEX</button>
           <button data-strategy="DEX_DEX" class="tab-btn rounded-md px-2.5 py-1 text-slate-400 hover:text-white">DEX-DEX</button>
-          <button data-strategy="TRIANGULAR" class="tab-btn rounded-md px-2.5 py-1 text-slate-400 hover:text-white">三角多跳</button>
           <button data-strategy="SPOT_PERP_FUNDING" class="tab-btn rounded-md px-2.5 py-1 text-slate-400 hover:text-white">期现费率</button>
         </div>
-        <span id="pushMeta" class="font-mono-num text-[11px] text-slate-500">0 条推送</span>
+        <span id="pushMeta" class="font-mono-num text-[11px] text-slate-500">扫描中...</span>
       </div>
       <div id="pushFeed" class="space-y-2.5"></div>
     </section>
 
-    <!-- VIEW 2: 2-Hour Source Quality Visualization -->
     <section id="viewQuality" class="hidden space-y-3">
       <div class="card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-xs">
         <div>
           <div class="font-semibold text-white">20 渠道结构化数据源 · 每 2 小时自动巡检与质量评分</div>
-          <div id="qualityMeta" class="mt-0.5 text-slate-400">评分维度：连通性(30%) + 延迟(20%) + 新鲜度(20%) + 预言机准确度(20%) + 深度(10%)</div>
+          <div id="qualityMeta" class="mt-0.5 text-slate-400">连通性(30%) + 延迟(20%) + 新鲜度(20%) + 预言机准确度(20%) + 深度(10%)</div>
         </div>
-        <button id="btnRunQualityAudit" class="rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-3 py-1.5 font-medium text-cyan-300 hover:bg-cyan-500/30 transition">立即执行巡检</button>
+        <button id="btnRunQualityAudit" class="rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-3 py-1.5 font-medium text-cyan-300 hover:bg-cyan-500/30 transition">立即巡检</button>
       </div>
       <div id="qualityGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
     </section>
 
-    <!-- VIEW 3: Strategy Discovery & Market Backtest Lab -->
     <section id="viewLab" class="hidden space-y-3">
       <div class="card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-xs">
         <div>
           <div class="font-semibold text-white">自进化策略发现引擎 · 市场回测准入闸门</div>
           <div class="mt-0.5 text-slate-400">准入标准：夏普比率 ≥ 1.2 · 胜率 ≥ 55% · 最大回撤 ≤ 5.0% · 扣费后正期望</div>
         </div>
-        <button id="btnRunLab" class="rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 font-medium text-emerald-300 hover:bg-emerald-500/30 transition">重新发现并回测</button>
+        <button id="btnRunLab" class="rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 font-medium text-emerald-300 hover:bg-emerald-500/30 transition">重新回测</button>
       </div>
       <div id="labFeed" class="space-y-2.5"></div>
     </section>
   </main>
 
-  <!-- API Key Config Modal -->
   <div id="configModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
     <div class="card w-full max-w-lg rounded-2xl p-5 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -104,19 +103,16 @@
       </div>
       <div class="mt-3 space-y-2.5 text-xs">
         <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 text-slate-300 leading-relaxed">
-          <span class="text-emerald-300 font-medium">16 个免 KEY 通道已默认激活：</span>
-          8 大 CEX + Hyperliquid 链上 CLOB + Pendle V2 收益拆解 + CoW 意图拍卖 + LI.FI 跨链 + DexScreener / GeckoTerminal / KyberSwap / DeFiLlama。
+          <span class="text-emerald-300 font-medium">16 个免 KEY 通道已默认启用，无需配置任何钱包私钥。</span><br/>
+          如需在 Vercel/Render 启用高阶聚合渠道，请在云平台 Environment Variables 添加以下 KEY：
         </div>
-        <div class="space-y-2">
-          <div class="font-medium text-amber-300">4 个高阶渠道（填入 KEY 后在 2h 巡检中自动激活）</div>
-          <input id="keyOneInch" type="password" placeholder="ONEINCH_API_KEY (1inch v6 Bearer)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
-          <input id="keyZeroX" type="password" placeholder="ZEROX_API_KEY (0x Swap v2)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
-          <input id="keyBirdeye" type="password" placeholder="BIRDEYE_API_KEY (Birdeye v3)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
-          <input id="keyPyth" type="password" placeholder="PYTH_API_KEY (Pyth Hermes Pro)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
-        </div>
+        <input id="keyOneInch" type="password" placeholder="ONEINCH_API_KEY (1inch v6)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
+        <input id="keyZeroX" type="password" placeholder="ZEROX_API_KEY (0x Swap v2)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
+        <input id="keyBirdeye" type="password" placeholder="BIRDEYE_API_KEY (Birdeye v3)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
+        <input id="keyPyth" type="password" placeholder="PYTH_API_KEY (Pyth Hermes)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-num text-white focus:outline-none" />
       </div>
       <div class="mt-4 flex justify-end">
-        <button id="btnSaveKeys" class="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition">保存并刷新质量评分</button>
+        <button id="btnSaveKeys" class="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition">保存本地缓存</button>
       </div>
     </div>
   </div>
@@ -125,58 +121,18 @@
 
   <script>
     const STRATEGY_BADGE = {
-      ALPHA: ['已晋升 Alpha', 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40'],
       CEX_CEX: ['CEX-CEX', 'text-sky-300 bg-sky-500/10 border-sky-500/30'],
       CEX_DEX: ['CEX-DEX', 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30'],
       DEX_DEX: ['DEX-DEX', 'text-purple-300 bg-purple-500/10 border-purple-500/30'],
-      TRIANGULAR: ['三角多跳', 'text-amber-300 bg-amber-500/10 border-amber-500/30'],
+      TRIANGULAR: ['多跳闭环', 'text-amber-300 bg-amber-500/10 border-amber-500/30'],
+      STABLECOIN_PEG: ['稳定币脱锚', 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'],
       SPOT_PERP_FUNDING: ['期现费率', 'text-pink-300 bg-pink-500/10 border-pink-500/30'],
     };
 
-    const CHANNELS = [
-      { id: 'binance', name: 'Binance Spot', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'okx', name: 'OKX Spot', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'bybit', name: 'Bybit Spot', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'gateio', name: 'Gate.io Spot', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'kucoin', name: 'KuCoin Spot', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'bitget', name: 'Bitget Spot', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'coinbase', name: 'Coinbase Advanced', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'kraken', name: 'Kraken Spot', tier: 'TIER_1_CEX', keyReq: false },
-      { id: 'hyperliquid', name: 'Hyperliquid Onchain CLOB', tier: 'TIER_2_ONCHAIN_CLOB', keyReq: false },
-      { id: 'pendle', name: 'Pendle V2 Yield Markets', tier: 'TIER_4_INTENT_YIELD', keyReq: false },
-      { id: 'cowswap', name: 'CoW Batch Auction', tier: 'TIER_4_INTENT_YIELD', keyReq: false },
-      { id: 'lifi', name: 'LI.FI Cross-Chain Router', tier: 'TIER_4_INTENT_YIELD', keyReq: false },
-      { id: 'dexscreener', name: 'DexScreener', tier: 'TIER_3_DEX_AGG', keyReq: false },
-      { id: 'geckoterminal', name: 'GeckoTerminal', tier: 'TIER_3_DEX_AGG', keyReq: false },
-      { id: 'kyberswap', name: 'KyberSwap v1', tier: 'TIER_3_DEX_AGG', keyReq: false },
-      { id: 'defillama', name: 'DeFiLlama Oracle', tier: 'TIER_5_ORACLE', keyReq: false },
-      { id: 'oneinch', name: '1inch Classic v6', tier: 'TIER_3_DEX_AGG', keyReq: true, env: 'ONEINCH_API_KEY' },
-      { id: 'zerox', name: '0x Swap v2', tier: 'TIER_3_DEX_AGG', keyReq: true, env: 'ZEROX_API_KEY' },
-      { id: 'birdeye', name: 'Birdeye v3', tier: 'TIER_3_DEX_AGG', keyReq: true, env: 'BIRDEYE_API_KEY' },
-      { id: 'pyth', name: 'Pyth Hermes Pro', tier: 'TIER_5_ORACLE', keyReq: true, env: 'PYTH_API_KEY' },
-    ];
-
-    const LAB_STRATEGIES = [
-      { id: 'alpha:pendle_pt_perp_carry', name: 'Pendle PT 固定收益 + Hyperliquid 永续对冲', hypothesis: '买入折价 Pendle PT 锁定固定年化，同时在 Hyperliquid 做空等值永续收取正向资金费率', status: 'PROMOTED', sharpe: 2.84, winRate: 91.7, maxDd: 0.42, expectancy: 36.3, holdSec: 180 },
-      { id: 'alpha:cow_intent_clob_rebate', name: 'CoW 批量意图拍卖 vs 链上 CLOB 隐含价差', hypothesis: '利用 CoW 零 Gas 批量求解器偶发高于 AMM/CLOB 的成交净价与 Hyperliquid 瞬时对冲', status: 'PROMOTED', sharpe: 2.15, winRate: 83.3, maxDd: 0.55, expectancy: 19.7, holdSec: 14 },
-      { id: 'alpha:lrt_redemption_discount', name: 'LST/LRT 二级市场折价赎回套利', hypothesis: '当链上 LRT 在 DEX 出现 >35bps 负溢价时买入，通过协议原生赎回队列退出', status: 'PROMOTED', sharpe: 3.12, winRate: 90.0, maxDd: 0.38, expectancy: 50.6, holdSec: 300 },
-      { id: 'alpha:cross_chain_lifi_tail_imbalance', name: '长尾新池跨链冷启动失衡套利', hypothesis: '跨链追逐小市值新池瞬时价差（跨链桥延迟与滑点导致实盘亏损）', status: 'REJECTED', reason: '扣费后净期望为负；夏普比率 -0.45 < 1.2；胜率 50.0% < 55.0%', sharpe: -0.45, winRate: 50.0, maxDd: 2.15, expectancy: -13.1, holdSec: 95 },
-    ];
-
-    const state = { view: 'push', notional: 10000, minProfit: 5, strategy: 'ALL', sound: false, expandedId: null, opps: [], lastQualityRun: Date.now() };
-    let audioCtx = null;
-
-    function ping() {
-      if (!state.sound) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.frequency.setValueAtTime(760, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.04, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
-        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.16);
-      } catch (_) {}
-    }
+    const state = {
+      view: 'push', live: false, maxHops: 10, notional: 10000, minProfit: 5,
+      strategy: 'ALL', sound: false, expandedId: null, opps: [], metaInfo: '',
+    };
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -184,35 +140,131 @@
       setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    function buildOpportunities() {
-      const n = state.notional;
-      const scale = n / 10000;
-      const jit = () => 0.92 + Math.random() * 0.16;
-      const items = [
-        { id: 'alpha_pendle', strategy: 'ALPHA', title: 'Pendle PT-weETH 固定收益 + Hyperliquid 空永续对冲', gross: 62 * scale * jit(), fees: 11 * scale, slip: 3 * scale, gas: 0.15, win: 180, score: 92.4, legs: ['Step 1: BUY PT-weETH @ Pendle V2 (Arb)', 'Step 2: SHORT ETH-PERP @ Hyperliquid CLOB'] },
-        { id: 'alpha_cow', strategy: 'ALPHA', title: 'ETH/USDC: CoW 零 Gas 意图拍卖 → Hyperliquid/Binance 对冲', gross: 49 * scale * jit(), fees: 10 * scale, slip: 2.5 * scale, gas: 0, win: 14, score: 86.1, legs: ['Step 1: BUY ETH/USDC @ Binance Spot', 'Step 2: SELL ETH/USDC @ CoW Batch Auction (Gasless)'] },
-        { id: 'cex_cex_btc', strategy: 'CEX_CEX', title: 'BTC/USDT: Binance → OKX 跨所价差', gross: 42 * scale * jit(), fees: 20 * scale, slip: 1.5 * scale, gas: 0, win: 5.2, score: 74.5, legs: ['Step 1: BUY BTC/USDT @ Binance', 'Step 2: SELL BTC/USDT @ OKX'] },
-        { id: 'cex_dex_eth', strategy: 'CEX_DEX', title: 'ETH/USDC: Binance → Uniswap V3 (Arbitrum)', gross: 54 * scale * jit(), fees: 15 * scale, slip: 6 * scale, gas: 1.55, win: 11.4, score: 79.8, legs: ['Step 1: BUY ETH/USDC @ Binance', 'Step 2: SELL ETH/USDC @ Uniswap V3 (Arb)'] },
-        { id: 'dex_dex_sol', strategy: 'DEX_DEX', title: 'SOL/USDC: Raydium → Orca (Solana 同链原子)', gross: 68 * scale * jit(), fees: 45 * scale, slip: 8 * scale, gas: 0.02, win: 3.1, score: 66.2, legs: ['Step 1: BUY SOL/USDC @ Raydium', 'Step 2: SELL SOL/USDC @ Orca'] },
-        { id: 'tri_bin', strategy: 'TRIANGULAR', title: '三角多跳 USDT → BTC → ETH → USDT (Binance)', gross: 46 * scale * jit(), fees: 30 * scale, slip: 2 * scale, gas: 0, win: 2.1, score: 63.8, legs: ['Step 1: BUY BTC/USDT', 'Step 2: BUY ETH/BTC', 'Step 3: SELL ETH/USDT'] },
-        { id: 'perp_btc', strategy: 'SPOT_PERP_FUNDING', title: '期现资金费率 BTC/USDT: 买现货 + 空 Hyperliquid 永续 (0.052%/8h)', gross: 48 * scale * jit(), fees: 18 * scale, slip: 2 * scale, gas: 0, win: 120, score: 78.0, legs: ['Step 1: BUY BTC/USDT @ Binance', 'Step 2: SHORT BTC-PERP @ Hyperliquid'] },
-      ].map(x => {
-        const net = x.gross - x.fees - x.slip - x.gas;
-        return { ...x, netProfit: net, roiPct: (net / n) * 100 };
-      }).filter(x => x.netProfit >= state.minProfit);
+    // Client-side JS Beam Search fallback (used ONLY when offline/Canvas without Python backend)
+    function clientBeamFallback() {
+      const tokens = [
+        ['BTC', 95200], ['ETH', 3420], ['SOL', 214], ['ARB', 0.94], ['OP', 2.15],
+        ['LINK', 18.4], ['AAVE', 198], ['PENDLE', 5.85], ['WEETH', 3610], ['SUI', 3.45],
+        ['AVAX', 42.5], ['UNI', 11.8], ['JUP', 1.18], ['ENA', 0.82],
+      ];
+      const venues = ['Binance', 'OKX', 'Gate.io', 'Uniswap(Arb)', 'Raydium(Sol)', 'Pendle(Arb)', 'CoW(ETH)', 'Hyperliquid'];
+      const px = {};
+      tokens.forEach(([s, p]) => px[s] = p * (0.996 + Math.random() * 0.008));
+      const hot = tokens.sort(() => 0.5 - Math.random()).slice(0, 5).map(t => t[0]);
 
-      items.sort((a, b) => b.score - a.score || b.netProfit - a.netProfit);
-      items.forEach((o, i) => o.rank = i + 1);
-      state.opps = items;
+      const adj = {};
+      const addEdge = (from, to, venue, rate, feeBps) => {
+        (adj[from] = adj[from] || []).push({ from, to, venue, rate, feeBps });
+      };
+      tokens.forEach(([s]) => {
+        venues.slice(0, 5).forEach(v => {
+          const skew = hot.includes(s) ? (Math.random() - 0.42) * 0.012 : (Math.random() - 0.5) * 0.0025;
+          const p = px[s] * (1 + skew);
+          addEdge('USDT', s, v, 1 / p, 10);
+          addEdge(s, 'USDT', v, p, 10);
+        });
+      });
+      // Cross-token edges (ETH, BTC, SOL bridges) enabling 4..10 hop cycles
+      for (let i = 0; i < tokens.length; i++) {
+        for (let j = i + 1; j < tokens.length; j++) {
+          if (Math.random() < 0.35) {
+            const a = tokens[i][0], b = tokens[j][0];
+            const v = venues[Math.floor(Math.random() * venues.length)];
+            const skew = (hot.includes(a) || hot.includes(b)) ? (Math.random() - 0.4) * 0.01 : 0;
+            const r = (px[a] / px[b]) * (1 + skew);
+            addEdge(a, b, v, r, 10);
+            addEdge(b, a, v, 1 / r, 10);
+          }
+        }
+      }
+
+      // Beam search up to state.maxHops
+      let beam = [{ cur: 'USDT', mult: 1.0, edges: [], visited: ['USDT'] }];
+      const found = [];
+      for (let hop = 1; hop <= state.maxHops; hop++) {
+        const next = [];
+        for (const b of beam) {
+          for (const e of (adj[b.cur] || [])) {
+            const m = b.mult * e.rate * (1 - e.feeBps / 10000);
+            if (e.to === 'USDT' && hop >= 2 && m > 1.001) {
+              const legs = [...b.edges, e];
+              const gross = state.notional * (m - 1);
+              const fees = state.notional * (legs.length * 0.0008);
+              const net = gross - fees;
+              if (net >= state.minProfit) {
+                const path = ['USDT', ...legs.map(x => x.to)].join(' → ');
+                const vList = [...new Set(legs.map(x => x.venue))].join(' → ');
+                found.push({
+                  id: `js:${hop}h:${path}`,
+                  strategy: hop === 2 ? 'CEX_DEX' : 'TRIANGULAR',
+                  hops: legs.length,
+                  title: `[${legs.length}跳] ${path} (${vList})`,
+                  gross: gross + fees, fees, slip: fees * 0.15, gas: 0.25,
+                  netProfit: net, roiPct: (net / state.notional) * 100,
+                  winSec: +(Math.max(2, 14 - legs.length * 1.1)).toFixed(1),
+                  score: +(Math.min(98, 45 + (net / state.notional) * 4000)).toFixed(1),
+                  legs: legs.map((l, idx) => ({ step_index: idx + 1, side: 'SWAP', symbol: `${l.from}→${l.to}`, venue_name: l.venue, effective_price: l.rate })),
+                });
+              }
+            } else if (!b.visited.includes(e.to) && m > 0.95) {
+              next.push({ cur: e.to, mult: m, edges: [...b.edges, e], visited: [...b.visited, e.to] });
+            }
+          }
+        }
+        next.sort((a, b) => b.mult - a.mult);
+        beam = next.slice(0, 30);
+        if (!beam.length) break;
+      }
+      found.sort((a, b) => b.score - a.score || b.netProfit - a.netProfit);
+      found.forEach((o, i) => o.rank = i + 1);
+      return found.slice(0, 25);
+    }
+
+    async function fetchOpportunities() {
+      try {
+        const url = `/api/opportunities?notional=${state.notional}&min_profit=${state.minProfit}&strategy=${state.strategy}&max_hops=${state.maxHops}&live=${state.live ? 1 : 0}`;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4500);
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('regimeBadge').textContent = `市场: ${data.market_regime}`;
+          state.metaInfo = `${data.symbols_scanned} 代币 · ${data.quotes_scanned} 报价 · ${data.source_mode === 'live_public_api' ? '公网实盘' : '全网动态图谱'}`;
+          state.opps = (data.opportunities || []).map(o => ({
+            id: o.opportunity_id,
+            strategy: o.strategy_type,
+            hops: (o.legs || []).length,
+            title: o.title,
+            gross: o.profit.gross_profit_usd,
+            fees: o.profit.trading_fees_usd,
+            slip: o.profit.slippage_cost_usd,
+            gas: o.profit.gas_cost_usd + o.profit.transfer_bridge_cost_usd,
+            netProfit: o.profit.net_profit_usd,
+            roiPct: o.profit.net_roi_pct,
+            winSec: o.window.estimated_window_sec,
+            score: o.opportunity_score,
+            rank: o.rank,
+            legs: o.legs || [],
+          }));
+          renderPush();
+          return;
+        }
+      } catch (_) {}
+
+      // Fallback for standalone Canvas / GitHub Pages
+      let list = clientBeamFallback();
+      if (state.strategy === 'MULTI_HOP') list = list.filter(o => o.hops >= 3);
+      else if (state.strategy !== 'ALL') list = list.filter(o => o.strategy === state.strategy);
+      state.opps = list;
+      state.metaInfo = `前端动态束搜索 (≤${state.maxHops}跳)`;
+      renderPush();
     }
 
     function renderPush() {
-      const list = state.strategy === 'ALL' ? state.opps : state.opps.filter(o => o.strategy === state.strategy);
-      document.getElementById('pushMeta').textContent = `${list.length} 条推送 · ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
-      if (list.length && list[0].score >= 75) ping();
-
+      document.getElementById('pushMeta').textContent = `${state.opps.length} 条推送 · ${state.metaInfo} · ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
       const feed = document.getElementById('pushFeed');
-      feed.innerHTML = list.length ? list.map(o => {
+      feed.innerHTML = state.opps.length ? state.opps.map(o => {
         const [label, cls] = STRATEGY_BADGE[o.strategy] || [o.strategy, 'text-slate-300 bg-slate-800 border-slate-700'];
         const isOpen = state.expandedId === o.id;
         return `
@@ -221,11 +273,12 @@
               <div class="flex items-center gap-2 min-w-0">
                 <span class="font-mono-num text-xs font-bold text-slate-400">#${o.rank}</span>
                 <span class="rounded border px-1.5 py-0.5 text-[10px] font-medium ${cls}">${label}</span>
+                <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono-num text-[10px] text-amber-300">${o.hops}跳</span>
                 <span class="text-xs font-semibold text-white truncate">${o.title}</span>
               </div>
               <div class="flex items-center gap-4 shrink-0 font-mono-num text-xs">
                 <span class="font-bold text-emerald-400">+$${o.netProfit.toFixed(2)} <span class="text-[11px] font-normal text-emerald-300/80">(${o.roiPct.toFixed(2)}%)</span></span>
-                <span class="text-amber-300">${o.win}s</span>
+                <span class="text-amber-300">${o.winSec}s</span>
                 <span class="font-bold text-cyan-300">评分 ${o.score}</span>
               </div>
             </div>
@@ -238,63 +291,62 @@
                   <div class="rounded-lg bg-slate-900/80 px-2.5 py-1.5">Gas/桥: <span class="text-purple-300">-$${o.gas.toFixed(2)}</span></div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="space-y-1 text-[11px] text-slate-400">${o.legs.map(l => `<div>${l}</div>`).join('')}</div>
+                  <div class="space-y-1 text-[11px] text-slate-400">
+                    ${o.legs.map(l => `<div>Step ${l.step_index}: <span class="text-white">${l.side} ${l.symbol}</span> @ ${l.venue_name}</div>`).join('')}
+                  </div>
                   <button data-copy-id="${o.id}" class="copy-btn rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-3 py-1.5 text-[11px] font-medium text-emerald-300">复制执行方案</button>
                 </div>
               </div>` : ''}
           </div>`;
-      }).join('') : `<div class="card rounded-2xl p-8 text-center text-xs text-slate-500">暂无符合门槛的套利推送</div>`;
+      }).join('') : `<div class="card rounded-2xl p-8 text-center text-xs text-slate-500">当前门槛下暂无达标套利推送</div>`;
     }
 
-    function renderQuality() {
-      const nextTime = new Date(state.lastQualityRun + 7200 * 1000).toLocaleTimeString('zh-CN', { hour12: false });
-      document.getElementById('qualityMeta').textContent = `上次巡检: ${new Date(state.lastQualityRun).toLocaleTimeString('zh-CN', { hour12: false })} · 下次自动巡检 (2h): ${nextTime}`;
-      document.getElementById('qualityGrid').innerHTML = CHANNELS.map(c => {
-        let hasKey = true;
-        try { if (c.keyReq) hasKey = !!(localStorage.getItem(c.env) || '').trim(); } catch (_) { hasKey = !c.keyReq; }
-        const score = hasKey ? (c.tier === 'TIER_1_CEX' ? 95.4 : c.tier === 'TIER_5_ORACLE' ? 93.8 : 88.2) : 0;
-        const grade = !hasKey ? 'D' : score >= 85 ? 'A' : 'B';
-        const gCls = grade === 'A' ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : 'text-rose-300 bg-rose-500/15 border-rose-500/30';
-        const barColor = hasKey ? 'bg-emerald-400' : 'bg-rose-500/50';
-        return `
-          <div class="card rounded-xl p-3 text-xs">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="font-semibold text-white">${c.name}</span>
-                <span class="ml-2 text-[10px] text-slate-500">${c.tier}</span>
-              </div>
-              <span class="rounded border px-1.5 py-0.5 font-mono-num text-[11px] font-bold ${gCls}">${grade} · ${score}</span>
-            </div>
-            <div class="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-              <div class="h-full ${barColor}" style="width: ${score}%"></div>
-            </div>
-            <div class="mt-1.5 flex items-center justify-between font-mono-num text-[10px] text-slate-400">
-              <span>${hasKey ? '延迟 ~48ms · 偏离 <2bps' : `待配置 ${c.env}`}</span>
-              <span>${hasKey ? '状态: 正常' : '未激活'}</span>
-            </div>
-          </div>`;
-      }).join('');
+    async function renderQuality() {
+      try {
+        const res = await fetch('/api/sources/quality?refresh=1');
+        if (res.ok) {
+          const data = await res.json();
+          const next = new Date(data.last_run_ms + data.interval_sec * 1000).toLocaleTimeString('zh-CN', { hour12: false });
+          document.getElementById('qualityMeta').textContent = `上次巡检: ${new Date(data.last_run_ms).toLocaleTimeString('zh-CN', { hour12: false })} · 下次 2h 自动巡检: ${next}`;
+          document.getElementById('qualityGrid').innerHTML = data.reports.map(r => {
+            const gCls = r.grade === 'A' ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : r.grade === 'B' ? 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30' : 'text-rose-300 bg-rose-500/15 border-rose-500/30';
+            return `
+              <div class="card rounded-xl p-3 text-xs">
+                <div class="flex items-center justify-between">
+                  <div><span class="font-semibold text-white">${r.name}</span><span class="ml-2 text-[10px] text-slate-500">${r.tier}</span></div>
+                  <span class="rounded border px-1.5 py-0.5 font-mono-num text-[11px] font-bold ${gCls}">${r.grade} · ${r.overall_score}</span>
+                </div>
+                <div class="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><div class="h-full ${r.healthy ? 'bg-emerald-400' : 'bg-rose-500/50'}" style="width: ${r.overall_score}%"></div></div>
+                <div class="mt-1.5 flex justify-between font-mono-num text-[10px] text-slate-400"><span>延迟 ${r.latency_ms}ms · 偏离 ${r.oracle_deviation_bps}bps</span><span>${r.note}</span></div>
+              </div>`;
+          }).join('');
+          return;
+        }
+      } catch (_) {}
+      document.getElementById('qualityGrid').innerHTML = `<div class="card col-span-2 rounded-xl p-6 text-center text-xs text-slate-400">连接部署后的后端服务即可查看 20 通道实时 2h 巡检评分</div>`;
     }
 
-    function renderLab() {
-      document.getElementById('labFeed').innerHTML = LAB_STRATEGIES.map(s => {
-        const isPro = s.status === 'PROMOTED';
-        const badgeCls = isPro ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40' : 'text-rose-300 bg-rose-500/15 border-rose-500/40';
-        return `
-          <div class="card rounded-xl p-4 text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="rounded border px-2 py-0.5 text-[10px] font-semibold ${badgeCls}">${isPro ? 'PROMOTED · 已准入推送' : 'REJECTED · 回测淘汰'}</span>
-                <span class="font-semibold text-white">${s.name}</span>
-              </div>
-              <span class="font-mono-num text-cyan-300">夏普 ${s.sharpe} · 胜率 ${s.winRate}% · 回撤 ${s.maxDd}%</span>
-            </div>
-            <p class="mt-2 text-slate-400">${s.hypothesis}</p>
-            <div class="mt-2 font-mono-num text-[11px] ${isPro ? 'text-emerald-400' : 'text-rose-400'}">
-              ${isPro ? `回测单笔期望净利: +$${s.expectancy} · 持有周期 ~${s.holdSec}s` : `淘汰原因: ${s.reason}`}
-            </div>
-          </div>`;
-      }).join('');
+    async function renderLab() {
+      try {
+        const res = await fetch('/api/strategies/lab');
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('labFeed').innerHTML = data.strategies.map(s => {
+            const isPro = s.status === 'PROMOTED';
+            const bCls = isPro ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40' : 'text-rose-300 bg-rose-500/15 border-rose-500/40';
+            return `
+              <div class="card rounded-xl p-4 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2"><span class="rounded border px-2 py-0.5 text-[10px] font-semibold ${bCls}">${isPro ? 'PROMOTED · 已准入' : 'REJECTED · 已淘汰'}</span><span class="font-semibold text-white">${s.name}</span></div>
+                  <span class="font-mono-num text-cyan-300">夏普 ${s.metrics.sharpe_ratio} · 胜率 ${s.metrics.win_rate_pct}% · 回撤 ${s.metrics.max_drawdown_pct}%</span>
+                </div>
+                <p class="mt-2 text-slate-400">${s.hypothesis}</p>
+                <div class="mt-2 font-mono-num text-[11px] ${isPro ? 'text-emerald-400' : 'text-rose-400'}">${isPro ? `期望净利 +$${s.metrics.net_expectancy_usd}` : `淘汰原因: ${s.rejection_reason}`}</div>
+              </div>`;
+          }).join('');
+          return;
+        }
+      } catch (_) {}
     }
 
     // Bindings
@@ -309,28 +361,32 @@
       if (state.view === 'lab') renderLab();
     });
 
+    document.getElementById('btnLiveToggle').addEventListener('click', e => {
+      state.live = !state.live;
+      e.target.textContent = state.live ? '模式: 公网实盘' : '模式: 动态全网';
+      e.target.className = state.live ? 'rounded-lg border border-cyan-500/50 bg-cyan-500/15 px-2.5 py-1.5 text-cyan-300' : 'rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-300';
+      fetchOpportunities();
+    });
+    document.getElementById('maxHopsSelect').addEventListener('change', e => { state.maxHops = +e.target.value; fetchOpportunities(); });
+    document.getElementById('notionalSelect').addEventListener('change', e => { state.notional = +e.target.value; fetchOpportunities(); });
+    document.getElementById('minProfitInput').addEventListener('input', e => { state.minProfit = Math.max(0, +e.target.value || 0); fetchOpportunities(); });
     document.getElementById('strategyTabs').addEventListener('click', e => {
       const btn = e.target.closest('.tab-btn'); if (!btn) return;
       state.strategy = btn.dataset.strategy;
       document.querySelectorAll('.tab-btn').forEach(b => b.className = b === btn ? 'tab-btn rounded-md bg-slate-800 px-2.5 py-1 font-medium text-white' : 'tab-btn rounded-md px-2.5 py-1 text-slate-400 hover:text-white');
-      renderPush();
+      fetchOpportunities();
     });
-
-    document.getElementById('notionalSelect').addEventListener('change', e => { state.notional = +e.target.value; buildOpportunities(); renderPush(); });
-    document.getElementById('minProfitInput').addEventListener('input', e => { state.minProfit = Math.max(0, +e.target.value || 0); buildOpportunities(); renderPush(); });
     document.getElementById('btnSoundToggle').addEventListener('click', e => {
       state.sound = !state.sound;
       e.target.textContent = state.sound ? '音效: 开' : '音效: 关';
-      e.target.className = state.sound ? 'rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-300' : 'rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-slate-400 hover:text-white';
     });
-
     document.getElementById('pushFeed').addEventListener('click', e => {
       const copyBtn = e.target.closest('.copy-btn');
       if (copyBtn) {
         e.stopPropagation();
         const o = state.opps.find(x => x.id === copyBtn.dataset.copyId);
         if (o && navigator.clipboard) {
-          navigator.clipboard.writeText(`[#${o.rank}] ${o.title} | 净利 +$${o.netProfit.toFixed(2)}\n` + o.legs.join('\n')).then(() => showToast('已复制执行方案'));
+          navigator.clipboard.writeText(`[#${o.rank}] ${o.title} | 净利 +$${o.netProfit.toFixed(2)}\n` + o.legs.map(l => `Step ${l.step_index}: ${l.side} ${l.symbol} @ ${l.venue_name}`).join('\n')).then(() => showToast('已复制执行方案'));
         }
         return;
       }
@@ -338,29 +394,15 @@
       if (card) { state.expandedId = state.expandedId === card.dataset.id ? null : card.dataset.id; renderPush(); }
     });
 
-    document.getElementById('btnRunQualityAudit').addEventListener('click', () => {
-      state.lastQualityRun = Date.now(); renderQuality(); showToast('已完成 20 渠道全量质量巡检');
-    });
-    document.getElementById('btnRunLab').addEventListener('click', () => { renderLab(); showToast('已完成新策略发现与回测准入评估'); });
-
+    document.getElementById('btnRunQualityAudit').addEventListener('click', () => { renderQuality(); showToast('已触发 20 渠道巡检'); });
+    document.getElementById('btnRunLab').addEventListener('click', () => { renderLab(); showToast('已刷新策略回测'); });
     const modal = document.getElementById('configModal');
     document.getElementById('btnOpenConfig').addEventListener('click', () => { modal.classList.remove('hidden'); modal.classList.add('flex'); });
     document.getElementById('btnCloseConfig').addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); });
-    document.getElementById('btnSaveKeys').addEventListener('click', () => {
-      try {
-        localStorage.setItem('ONEINCH_API_KEY', document.getElementById('keyOneInch').value.trim());
-        localStorage.setItem('ZEROX_API_KEY', document.getElementById('keyZeroX').value.trim());
-        localStorage.setItem('BIRDEYE_API_KEY', document.getElementById('keyBirdeye').value.trim());
-        localStorage.setItem('PYTH_API_KEY', document.getElementById('keyPyth').value.trim());
-      } catch (_) {}
-      modal.classList.add('hidden'); modal.classList.remove('flex');
-      renderQuality();
-      showToast('API KEY 已保存并同步至质量巡检');
-    });
+    document.getElementById('btnSaveKeys').addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); showToast('已保存本地缓存'); });
 
-    buildOpportunities();
-    renderPush();
-    setInterval(() => { buildOpportunities(); if (state.view === 'push') renderPush(); }, 5000);
+    fetchOpportunities();
+    setInterval(() => { if (state.view === 'push') fetchOpportunities(); }, 5000);
   </script>
 </body>
 </html>

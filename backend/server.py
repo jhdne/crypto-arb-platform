@@ -1,4 +1,4 @@
-"""HTTP API & minimalist server with Vercel rewrite path support, 20-channel 2h quality monitor, and Strategy Lab."""
+"""HTTP API & minimalist server with arbitrary 2..10-hop Beam Search, live full-market scan, 2h quality monitor & Lab."""
 from __future__ import annotations
 
 from dataclasses import asdict
@@ -13,10 +13,12 @@ from urllib.parse import parse_qs, urlparse
 
 from backend.engine.alerts import AlertDispatcher
 from backend.engine.arbitrage_finder import ArbitrageDiscoveryEngine, PerpFundingQuote
+from backend.engine.beam_arb import AdaptiveBeamArbitrageFinder
+from backend.engine.live_universe import build_dynamic_multimarket_snapshot, fetch_live_universe
 from backend.engine.normalizer import MarketSnapshotAggregator, load_sources_config
 from backend.engine.quality_monitor import SourceQualityMonitor
 from backend.engine.strategy_lab import StrategyDiscoveryLab
-from backend.models.market import DataSourceHealth, MarketMatrix, NormalizedQuote, OrderBookLevel, VenueType
+from backend.models.market import DataSourceHealth, MarketMatrix
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_HTML = ROOT_DIR / "frontend" / "index.html"
@@ -24,36 +26,25 @@ FRONTEND_HTML = ROOT_DIR / "frontend" / "index.html"
 _CFG = load_sources_config()
 _QUALITY_MONITOR = SourceQualityMonitor(_CFG, interval_sec=int(_CFG.get("quality_check_interval_sec", 7200)))
 _STRATEGY_LAB = StrategyDiscoveryLab()
+_BEAM_FINDER = AdaptiveBeamArbitrageFinder(_CFG)
 
 
-def build_demo_matrix(now_ms: Optional[int] = None) -> tuple[MarketMatrix, List[DataSourceHealth], List[PerpFundingQuote]]:
+def build_demo_matrix(now_ms: Optional[int] = None, live: bool = False) -> tuple[MarketMatrix, List[DataSourceHealth], List[PerpFundingQuote], str]:
     ts = now_ms or int(time.time() * 1000)
-    quotes: List[NormalizedQuote] = [
-        NormalizedQuote("binance", "Binance", VenueType.CEX, "BTC/USDT", "BTC", "USDT", 95120.0, 95130.0, 1.8, 1.5,
-                        [OrderBookLevel(95120.0, 1.8)], [OrderBookLevel(95130.0, 1.5)], 10.0, 10.0, liquidity_usd=650_000.0, volume_24h_usd=1_800_000_000.0, timestamp_ms=ts),
-        NormalizedQuote("okx", "OKX", VenueType.CEX, "BTC/USDT", "BTC", "USDT", 95480.0, 95495.0, 1.4, 1.6,
-                        [OrderBookLevel(95480.0, 1.4)], [OrderBookLevel(95495.0, 1.6)], 8.0, 10.0, liquidity_usd=520_000.0, volume_24h_usd=920_000_000.0, timestamp_ms=ts),
-        NormalizedQuote("gateio", "Gate.io", VenueType.CEX, "BTC/USDC", "BTC", "USDC", 95590.0, 95610.0, 1.2, 1.2,
-                        [OrderBookLevel(95590.0, 1.2)], [OrderBookLevel(95610.0, 1.2)], 10.0, 10.0, liquidity_usd=410_000.0, volume_24h_usd=350_000_000.0, timestamp_ms=ts),
-        NormalizedQuote("binance", "Binance", VenueType.CEX, "ETH/USDC", "ETH", "USDC", 3410.0, 3411.5, 45.0, 40.0,
-                        [OrderBookLevel(3410.0, 45.0)], [OrderBookLevel(3411.5, 40.0)], 10.0, 10.0, liquidity_usd=550_000.0, volume_24h_usd=980_000_000.0, timestamp_ms=ts),
-        NormalizedQuote("uniswap@arbitrum", "Uniswap V3 (Arb)", VenueType.DEX, "ETH/USDC", "ETH", "USDC", 3452.0, 3452.0, 0.0, 0.0,
-                        maker_fee_bps=5.0, taker_fee_bps=5.0, chain="arbitrum", dex_id="uniswap", liquidity_usd=8_500_000.0, volume_24h_usd=42_000_000.0, gas_cost_usd=0.05, timestamp_ms=ts),
-        NormalizedQuote("cowswap@ethereum", "CoW Solver (ETH)", VenueType.DEX, "ETH/USDC", "ETH", "USDC", 3461.0, 3461.0, 0.0, 0.0,
-                        maker_fee_bps=0.0, taker_fee_bps=2.0, chain="ethereum", dex_id="cowswap", liquidity_usd=4_000_000.0, volume_24h_usd=30_000_000.0, gas_cost_usd=0.0, timestamp_ms=ts),
-        NormalizedQuote("raydium@solana", "Raydium (Sol)", VenueType.DEX, "SOL/USDC", "SOL", "USDC", 212.40, 212.40, 0.0, 0.0,
-                        maker_fee_bps=25.0, taker_fee_bps=25.0, chain="solana", dex_id="raydium", liquidity_usd=3_800_000.0, volume_24h_usd=26_000_000.0, gas_cost_usd=0.01, timestamp_ms=ts),
-        NormalizedQuote("orca@solana", "Orca (Sol)", VenueType.DEX, "SOL/USDC", "SOL", "USDC", 217.10, 217.10, 0.0, 0.0,
-                        maker_fee_bps=20.0, taker_fee_bps=20.0, chain="solana", dex_id="orca", liquidity_usd=3_100_000.0, volume_24h_usd=19_000_000.0, gas_cost_usd=0.01, timestamp_ms=ts),
-        NormalizedQuote("binance", "Binance", VenueType.CEX, "ETH/BTC", "ETH", "BTC", 1.0 / 27.65, 1.0 / 27.64, 120.0, 120.0,
-                        [OrderBookLevel(1.0 / 27.65, 120.0)], [OrderBookLevel(1.0 / 27.64, 120.0)], 10.0, 10.0, liquidity_usd=600_000.0, volume_24h_usd=150_000_000.0, timestamp_ms=ts),
-        NormalizedQuote("binance", "Binance", VenueType.CEX, "ETH/USDT", "ETH", "USDT", 3475.0, 3476.0, 60.0, 60.0,
-                        [OrderBookLevel(3475.0, 60.0)], [OrderBookLevel(3476.0, 60.0)], 10.0, 10.0, liquidity_usd=700_000.0, volume_24h_usd=1_100_000_000.0, timestamp_ms=ts),
-    ]
-    perp_quotes = [
-        PerpFundingQuote("binance", "Binance", "BTC/USDT", mark_price=95340.0, funding_rate_8h=0.00045),
-        PerpFundingQuote("hyperliquid", "Hyperliquid", "ETH/USDT", mark_price=3482.0, funding_rate_8h=0.00052),
-    ]
+    source_mode = "dynamic_universe"
+    perp_quotes: List[PerpFundingQuote] = []
+
+    if live:
+        live_quotes, _, live_perps, ok = fetch_live_universe(_CFG)
+        if ok:
+            agg = MarketSnapshotAggregator(_CFG)
+            matrix, _ = agg.build_matrix(live_quotes, now_ms=ts)
+            perp_quotes = live_perps
+            source_mode = "live_public_api"
+        else:
+            matrix, perp_quotes = build_dynamic_multimarket_snapshot(_CFG)
+    else:
+        matrix, perp_quotes = build_dynamic_multimarket_snapshot(_CFG)
 
     if _QUALITY_MONITOR.is_due(ts):
         _QUALITY_MONITOR.evaluate_all(now_ms=ts)
@@ -62,27 +53,68 @@ def build_demo_matrix(now_ms: Optional[int] = None) -> tuple[MarketMatrix, List[
         DataSourceHealth(r.source_id, r.healthy, r.latency_ms, r.checked_at_ms, 1 if r.healthy else 0, None if r.healthy else r.note)
         for r in _QUALITY_MONITOR.latest_reports
     ]
-    agg = MarketSnapshotAggregator(_CFG)
-    matrix, _ = agg.build_matrix(quotes, health_records=health, now_ms=ts)
-    return matrix, health, perp_quotes
+    return matrix, health, perp_quotes, source_mode
 
 
-def run_scan_payload(notional_usd: float = 10_000.0, min_profit_usd: float = 1.0, strategy_filter: str = "ALL") -> Dict[str, Any]:
-    matrix, health, perp_quotes = build_demo_matrix()
+def run_scan_payload(
+    notional_usd: float = 10_000.0,
+    min_profit_usd: float = 1.0,
+    strategy_filter: str = "ALL",
+    max_hops: int = 10,
+    live: bool = False,
+) -> Dict[str, Any]:
+    matrix, health, perp_quotes, source_mode = build_demo_matrix(live=live)
     finder = ArbitrageDiscoveryEngine(_CFG)
     regime = finder.detect_market_regime(matrix)
-    opps = finder.discover_all(matrix, notional_usd=notional_usd, min_net_profit_usd=min_profit_usd, include_triangular=True, perp_quotes=perp_quotes)
+
+    base_opps = finder.discover_all(
+        matrix,
+        notional_usd=notional_usd,
+        min_net_profit_usd=min_profit_usd,
+        include_triangular=False,
+        perp_quotes=perp_quotes,
+    )
+
+    beam_opps = _BEAM_FINDER.find_multihop_cycles(
+        matrix,
+        notional_usd=notional_usd,
+        min_hops=2,
+        max_hops=max(2, min(10, max_hops)),
+        beam_width=40,
+        min_net_profit_usd=min_profit_usd,
+        regime=regime,
+    )
+
+    merged: Dict[str, Any] = {}
+    for o in base_opps + beam_opps:
+        if o.opportunity_id not in merged or o.opportunity_score > merged[o.opportunity_id].opportunity_score:
+            merged[o.opportunity_id] = o
+
+    all_opps = sorted(merged.values(), key=lambda o: (o.opportunity_score, o.profit.net_profit_usd), reverse=True)
     if strategy_filter and strategy_filter != "ALL":
-        opps = [o for o in opps if o.strategy_type.value == strategy_filter]
-        for idx, o in enumerate(opps, start=1):
-            o.rank = idx
+        if strategy_filter == "MULTI_HOP":
+            opps = [o for o in all_opps if len(o.legs) >= 3][:40]
+        else:
+            opps = [o for o in all_opps if o.strategy_type.value == strategy_filter][:40]
+    else:
+        # Preserve diversity: top 25 pairwise + top 25 multi-hop (3..10 hops)
+        two_hop = [o for o in all_opps if len(o.legs) <= 2][:25]
+        multi_hop = [o for o in all_opps if len(o.legs) >= 3][:25]
+        opps = sorted(two_hop + multi_hop, key=lambda o: (o.opportunity_score, o.profit.net_profit_usd), reverse=True)
+
+    for idx, o in enumerate(opps, start=1):
+        o.rank = idx
 
     dispatcher = AlertDispatcher(min_score=25.0, min_net_profit_usd=min_profit_usd, cooldown_sec=0.0)
     alerts = dispatcher.dispatch(opps)
 
     return {
         "timestamp_ms": matrix.captured_at_ms,
+        "source_mode": source_mode,
         "market_regime": regime.value,
+        "symbols_scanned": len(matrix.all_symbols()),
+        "quotes_scanned": matrix.total_quotes(),
+        "max_hops": max_hops,
         "notional_usd": notional_usd,
         "opportunities_count": len(opps),
         "opportunities": [asdict(o) for o in opps],
@@ -114,7 +146,6 @@ class ArbitrageHTTPHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         qs = parse_qs(parsed.query)
-        # Support Vercel rewrite (__path) or direct /api/index invocation
         route_path = qs.get("__path", [parsed.path])[0]
         if route_path == "/api/index":
             route_path = "/"
@@ -126,7 +157,7 @@ class ArbitrageHTTPHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": "Frontend not built"}, status=HTTPStatus.NOT_FOUND)
             return
         if route_path == "/api/health":
-            _, health, _ = build_demo_matrix()
+            _, health, _, _ = build_demo_matrix()
             self._send_json({"status": "ok", "sources": [asdict(h) for h in health]})
             return
         if route_path == "/api/sources/quality":
@@ -151,10 +182,12 @@ class ArbitrageHTTPHandler(BaseHTTPRequestHandler):
             notional = float(qs.get("notional", ["10000"])[0])
             min_profit = float(qs.get("min_profit", ["1"])[0])
             strategy = qs.get("strategy", ["ALL"])[0]
-            self._send_json(run_scan_payload(notional_usd=notional, min_profit_usd=min_profit, strategy_filter=strategy))
+            max_hops = int(qs.get("max_hops", ["10"])[0])
+            live = qs.get("live", ["0"])[0] == "1"
+            self._send_json(run_scan_payload(notional_usd=notional, min_profit_usd=min_profit, strategy_filter=strategy, max_hops=max_hops, live=live))
             return
         if route_path == "/api/matrix":
-            matrix, _, _ = build_demo_matrix()
+            matrix, _, _, _ = build_demo_matrix()
             self._send_json({"captured_at_ms": matrix.captured_at_ms, "symbols": {k: [asdict(q) for q in v] for k, v in matrix.quotes_by_symbol.items()}})
             return
         self._send_json({"error": "Not found", "path": route_path}, status=HTTPStatus.NOT_FOUND)
