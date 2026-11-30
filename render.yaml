@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: nexus-arb-platform
+    runtime: python
+    plan: free
+    buildCommand: "python3 -m unittest discover -s tests -v"
+    startCommand: "python3 -m backend.server"
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: PYTHONUNBUFFERED
+        value: "1"

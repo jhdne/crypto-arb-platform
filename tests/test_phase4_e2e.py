@@ -1,10 +1,13 @@
-"""Phase 4 end-to-end verification: deployment artifacts, raw API payload -> normalization -> discovery -> ranking -> alerts."""
+"""Phase 4 end-to-end verification: deployment artifacts, Vercel entrypoint, raw payload -> ranked alerts."""
 from __future__ import annotations
 
+from http.server import BaseHTTPRequestHandler
+import json
 from pathlib import Path
 import time
 import unittest
 
+from api.index import handler as vercel_handler
 from backend.connectors.cex_connectors import BinanceConnector, OKXConnector
 from backend.connectors.dex_connectors import DeFiLlamaConnector, DexScreenerConnector
 from backend.engine.alerts import AlertDispatcher
@@ -21,6 +24,9 @@ class TestPhase4EndToEnd(unittest.TestCase):
             "docs/DEPLOYMENT_GUIDE.md",
             "Dockerfile",
             "docker-compose.yml",
+            "render.yaml",
+            "vercel.json",
+            "api/index.py",
             "requirements.txt",
             ".env.example",
             ".gitignore",
@@ -31,6 +37,11 @@ class TestPhase4EndToEnd(unittest.TestCase):
         ]
         for rel in required:
             self.assertTrue((ROOT / rel).exists(), f"Missing deployment file: {rel}")
+
+        self.assertTrue(issubclass(vercel_handler, BaseHTTPRequestHandler))
+        with open(ROOT / "vercel.json", "r", encoding="utf-8") as f:
+            vcfg = json.load(f)
+            self.assertIn("rewrites", vcfg)
 
     def test_full_pipeline_raw_payload_to_ranked_alerts(self) -> None:
         cfg = load_sources_config()
