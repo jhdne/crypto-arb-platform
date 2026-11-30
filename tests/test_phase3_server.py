@@ -1,4 +1,4 @@
-"""Phase 3 verification suite: HTTP server endpoints (/api/health, /api/opportunities, /api/matrix, /)."""
+"""Phase 3 verification suite: HTTP server + Vercel rewrite simulation (/api/index?__path=...)."""
 from __future__ import annotations
 
 import json
@@ -24,17 +24,18 @@ class TestPhase3Server(unittest.TestCase):
 
     def test_frontend_and_api_endpoints(self) -> None:
         base = f"http://127.0.0.1:{self.port}"
-        with urlopen(f"{base}/") as r:
-            self.assertEqual(r.status, 200)
-            html = r.read().decode("utf-8")
-            self.assertIn("NEXUS ARB", html)
+        for path in ("/", "/api/index", "/api/index?__path=/"):
+            with urlopen(f"{base}{path}") as r:
+                self.assertEqual(r.status, 200)
+                html = r.read().decode("utf-8")
+                self.assertIn("NEXUS ARB", html)
 
         with urlopen(f"{base}/api/health") as r:
             data = json.loads(r.read().decode("utf-8"))
             self.assertEqual(data["status"], "ok")
             self.assertEqual(len(data["sources"]), 20)
 
-        with urlopen(f"{base}/api/opportunities?notional=10000&min_profit=1") as r:
+        with urlopen(f"{base}/api/index?__path=/api/opportunities&notional=10000&min_profit=1") as r:
             data = json.loads(r.read().decode("utf-8"))
             self.assertGreater(data["opportunities_count"], 0)
             self.assertIn("market_regime", data)

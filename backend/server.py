@@ -1,4 +1,4 @@
-"""HTTP API & minimalist server with 20-channel 2h quality monitoring and Strategy Discovery Lab."""
+"""HTTP API & minimalist server with Vercel rewrite path support, 20-channel 2h quality monitor, and Strategy Lab."""
 from __future__ import annotations
 
 from dataclasses import asdict
@@ -114,17 +114,22 @@ class ArbitrageHTTPHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         qs = parse_qs(parsed.query)
-        if parsed.path in ("/", "/index.html"):
+        # Support Vercel rewrite (__path) or direct /api/index invocation
+        route_path = qs.get("__path", [parsed.path])[0]
+        if route_path == "/api/index":
+            route_path = "/"
+
+        if route_path in ("", "/", "/index.html"):
             if FRONTEND_HTML.exists():
                 self._send_html(FRONTEND_HTML.read_bytes())
             else:
                 self._send_json({"error": "Frontend not built"}, status=HTTPStatus.NOT_FOUND)
             return
-        if parsed.path == "/api/health":
+        if route_path == "/api/health":
             _, health, _ = build_demo_matrix()
             self._send_json({"status": "ok", "sources": [asdict(h) for h in health]})
             return
-        if parsed.path == "/api/sources/quality":
+        if route_path == "/api/sources/quality":
             force = qs.get("refresh", ["0"])[0] == "1"
             if force or _QUALITY_MONITOR.is_due():
                 _QUALITY_MONITOR.evaluate_all()
@@ -134,7 +139,7 @@ class ArbitrageHTTPHandler(BaseHTTPRequestHandler):
                 "reports": [asdict(r) for r in _QUALITY_MONITOR.latest_reports],
             })
             return
-        if parsed.path == "/api/strategies/lab":
+        if route_path == "/api/strategies/lab":
             results = _STRATEGY_LAB.run_discovery_cycle()
             self._send_json({
                 "promoted_count": sum(1 for s in results if s.status == "PROMOTED"),
@@ -142,17 +147,17 @@ class ArbitrageHTTPHandler(BaseHTTPRequestHandler):
                 "strategies": [asdict(s) for s in results],
             })
             return
-        if parsed.path == "/api/opportunities":
+        if route_path == "/api/opportunities":
             notional = float(qs.get("notional", ["10000"])[0])
             min_profit = float(qs.get("min_profit", ["1"])[0])
             strategy = qs.get("strategy", ["ALL"])[0]
             self._send_json(run_scan_payload(notional_usd=notional, min_profit_usd=min_profit, strategy_filter=strategy))
             return
-        if parsed.path == "/api/matrix":
+        if route_path == "/api/matrix":
             matrix, _, _ = build_demo_matrix()
             self._send_json({"captured_at_ms": matrix.captured_at_ms, "symbols": {k: [asdict(q) for q in v] for k, v in matrix.quotes_by_symbol.items()}})
             return
-        self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
+        self._send_json({"error": "Not found", "path": route_path}, status=HTTPStatus.NOT_FOUND)
 
 
 def create_server(host: str = "0.0.0.0", port: int = 8080) -> ThreadingHTTPServer:
