@@ -28,7 +28,7 @@ class TestPhase3Server(unittest.TestCase):
             with urlopen(f"{base}{path}") as r:
                 self.assertEqual(r.status, 200)
                 html = r.read().decode("utf-8")
-                self.assertIn("NEXUS ARB", html)
+                self.assertIn("everypercent", html)
 
         with urlopen(f"{base}/api/health") as r:
             data = json.loads(r.read().decode("utf-8"))

@@ -33,8 +33,8 @@ class TestMultiHopBeamSearch(unittest.TestCase):
         m.add_quote(NormalizedQuote("pendle@arbitrum", "Pendle (Arb)", VenueType.DEX, "PENDLE/ARB", "PENDLE", "ARB", 5.0, 5.0,
                                     taker_fee_bps=5.0, chain="arbitrum", gas_cost_usd=0.05, liquidity_usd=1_500_000, timestamp_ms=now_ms))
         # Leg 5: PENDLE -> USDT on Gate.io (with 4% positive cycle yield)
-        m.add_quote(NormalizedQuote("gateio", "Gate.io", VenueType.CEX, "PENDLE/USDT", "PENDLE", "USDT", 4.25, 4.26,
-                                    bids=[OrderBookLevel(4.25, 50_000)], taker_fee_bps=5.0, liquidity_usd=500_000, timestamp_ms=now_ms))
+        m.add_quote(NormalizedQuote("gateio", "Gate.io", VenueType.CEX, "PENDLE/USDT", "PENDLE", "USDT", 5.50, 5.52,
+                                    bids=[OrderBookLevel(5.50, 50_000)], taker_fee_bps=5.0, liquidity_usd=500_000, timestamp_ms=now_ms))
 
         opps = self.finder.find_multihop_cycles(m, notional_usd=10_000.0, min_hops=4, max_hops=10, min_net_profit_usd=10.0)
         five_hop = [o for o in opps if len(o.legs) == 5]

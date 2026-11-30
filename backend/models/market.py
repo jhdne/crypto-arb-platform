@@ -1,4 +1,4 @@
-"""Normalized market data models for CEX and DEX venues."""
+"""Normalized market data models with strict L2 depth & executable price validation."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -27,28 +27,29 @@ class OrderBookLevel:
 class NormalizedQuote:
     """Canonical quote across CEX orderbooks and DEX liquidity pools."""
 
-    venue_id: str                # e.g., "binance", "okx", "uniswap_v3@ethereum"
+    venue_id: str
     venue_name: str
     venue_type: VenueType
-    symbol: str                  # Canonical pair e.g., "BTC/USDT"
-    base_asset: str              # e.g., "BTC"
-    quote_asset: str             # e.g., "USDT"
-    bid_price: float             # Best executable sell price
-    ask_price: float             # Best executable buy price
+    symbol: str
+    base_asset: str
+    quote_asset: str
+    bid_price: float
+    ask_price: float
     bid_size: float = 0.0
     ask_size: float = 0.0
     bids: List[OrderBookLevel] = field(default_factory=list)
     asks: List[OrderBookLevel] = field(default_factory=list)
     maker_fee_bps: float = 10.0
     taker_fee_bps: float = 10.0
-    chain: Optional[str] = None          # For DEX: "ethereum", "arbitrum", "solana", etc.
-    pool_address: Optional[str] = None   # For DEX pool address
-    dex_id: Optional[str] = None         # e.g., "uniswap", "raydium", "pancakeswap"
-    liquidity_usd: float = 0.0           # Pool TVL for DEX, top-book depth USD for CEX
+    chain: Optional[str] = None
+    pool_address: Optional[str] = None
+    dex_id: Optional[str] = None
+    liquidity_usd: float = 0.0
     volume_24h_usd: float = 0.0
     gas_cost_usd: float = 0.0
     timestamp_ms: int = field(default_factory=lambda: int(time.time() * 1000))
-    source_provider: str = ""            # e.g., "binance_rest", "dexscreener", "geckoterminal"
+    source_provider: str = ""
+    trade_url: str = ""
 
     @property
     def mid_price(self) -> float:
@@ -67,15 +68,48 @@ class NormalizedQuote:
         ref = now_ms if now_ms is not None else int(time.time() * 1000)
         return (ref - self.timestamp_ms) > max_age_ms
 
+    def available_book_quote(self, side: str) -> float:
+        """Total executable quote-asset capacity in the L2 book (or DEX TVL)."""
+        levels = self.asks if side == "BUY" else self.bids
+        if levels:
+            return sum(lvl.price * lvl.size for lvl in levels)
+        if self.venue_type == VenueType.DEX:
+            return self.liquidity_usd
+        return 0.0
+
+    def has_executable_depth(
+        self,
+        side: str,
+        notional_usd: float,
+        notional_quote: Optional[float] = None,
+        max_impact_bps: float = 200.0,
+    ) -> bool:
+        """
+        Verify real executable depth exists so phantom zero-depth arbitrage is rejected.
+        - CEX: requires non-empty L2 levels covering 100% of target_quote.
+        - DEX: requires pool TVL >= 4x notional_usd (keeps AMM impact bounded).
+        """
+        if notional_usd <= 0:
+            return False
+        if self.venue_type == VenueType.DEX:
+            if self.liquidity_usd <= 0:
+                return False
+            impact_bps = (notional_usd / self.liquidity_usd) * 10_000.0
+            return impact_bps <= max_impact_bps and self.liquidity_usd >= notional_usd * 4.0
+
+        levels = self.asks if side == "BUY" else self.bids
+        if not levels:
+            return False
+        target_q = notional_quote if notional_quote is not None else notional_usd
+        total_q = sum(lvl.price * lvl.size for lvl in levels)
+        return total_q >= target_q * 0.99
+
     def effective_buy_price(
         self,
         notional_usd: float,
         notional_quote: Optional[float] = None,
     ) -> tuple[float, float]:
-        """
-        Compute depth-aware effective buy price (ask side) and estimated slippage in bps.
-        `notional_quote` is the spend in quote_asset units for L2 orderbooks (defaults to notional_usd).
-        """
+        """Compute depth-weighted VWAP buy price (ask side) and slippage in bps."""
         if notional_usd <= 0 or self.ask_price <= 0:
             return (self.ask_price, 0.0)
 
@@ -97,8 +131,8 @@ class NormalizedQuote:
                 remaining_q -= level_q
             if remaining_q > 0 or total_base <= 0:
                 if total_base <= 0:
-                    return (self.ask_price * 1.02, 200.0)
-                worst_px = self.asks[-1].price * 1.02
+                    return (self.ask_price * 1.05, 500.0)
+                worst_px = self.asks[-1].price * 1.05
                 total_base += remaining_q / worst_px
                 total_spent += remaining_q
             avg_px = total_spent / total_base
@@ -110,14 +144,14 @@ class NormalizedQuote:
             eff_px = self.ask_price * (1.0 + impact_ratio)
             return (eff_px, impact_ratio * 10_000.0)
 
-        return (self.ask_price, 0.0)
+        return (self.ask_price * 1.05, 500.0)
 
     def effective_sell_price(
         self,
         notional_usd: float,
         notional_quote: Optional[float] = None,
     ) -> tuple[float, float]:
-        """Compute depth-aware effective sell price (bid side) and slippage in bps."""
+        """Compute depth-weighted VWAP sell price (bid side) and slippage in bps."""
         if notional_usd <= 0 or self.bid_price <= 0:
             return (self.bid_price, 0.0)
 
@@ -139,8 +173,8 @@ class NormalizedQuote:
                 remaining_q -= level_q
             if remaining_q > 0 or total_base <= 0:
                 if total_base <= 0:
-                    return (self.bid_price * 0.98, 200.0)
-                worst_px = self.bids[-1].price * 0.98
+                    return (self.bid_price * 0.95, 500.0)
+                worst_px = self.bids[-1].price * 0.95
                 total_base += remaining_q / worst_px
                 total_received += remaining_q
             avg_px = total_received / total_base
@@ -152,7 +186,7 @@ class NormalizedQuote:
             eff_px = self.bid_price * (1.0 - impact_ratio)
             return (eff_px, impact_ratio * 10_000.0)
 
-        return (self.bid_price, 0.0)
+        return (self.bid_price * 0.95, 500.0)
 
 
 @dataclass
@@ -168,8 +202,6 @@ class DataSourceHealth:
 
 @dataclass
 class MarketMatrix:
-    """Unified multi-venue market snapshot indexed by canonical symbol."""
-
     quotes_by_symbol: Dict[str, List[NormalizedQuote]] = field(default_factory=dict)
     health_by_source: Dict[str, DataSourceHealth] = field(default_factory=dict)
     captured_at_ms: int = field(default_factory=lambda: int(time.time() * 1000))

@@ -14,18 +14,20 @@ class ArbStrategyType(str, Enum):
     TRIANGULAR = "TRIANGULAR"
     STABLECOIN_PEG = "STABLECOIN_PEG"
     SPOT_PERP_FUNDING = "SPOT_PERP_FUNDING"
+    CROSS_VENUE_FUNDING_SPREAD = "CROSS_VENUE_FUNDING_SPREAD"
+    CASH_AND_CARRY_BASIS = "CASH_AND_CARRY_BASIS"
 
 
 class MarketRegime(str, Enum):
-    CALM = "CALM"           # Low spread dispersion (< 25 bps avg)
-    VOLATILE = "VOLATILE"   # Medium dispersion (25-80 bps)
-    EXTREME = "EXTREME"     # High dispersion (> 80 bps)
+    CALM = "CALM"
+    VOLATILE = "VOLATILE"
+    EXTREME = "EXTREME"
 
 
 class ExecutionUrgency(str, Enum):
-    CRITICAL = "CRITICAL"   # < 5s
-    FAST = "FAST"           # 5s - 20s
-    MODERATE = "MODERATE"   # > 20s
+    CRITICAL = "CRITICAL"
+    FAST = "FAST"
+    MODERATE = "MODERATE"
 
 
 class AlertSeverity(str, Enum):
@@ -53,6 +55,8 @@ class ArbLeg:
     gas_usd: float = 0.0
     chain: Optional[str] = None
     liquidity_usd: float = 0.0
+    available_depth_usd: float = 0.0
+    trade_url: str = ""
 
 
 @dataclass
